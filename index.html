@@ -39,6 +39,7 @@
     .day-cell.today .day-num { color: #fff; background: #e06c6c; border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; }
     .event-dots { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; width: 100%; }
     .btn-primary { background: var(--primary); color: #fff; border: none; border-radius: 12px; padding: 12px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-secondary { background: var(--primary-soft); color: var(--primary); border: 1px solid #d7e3f7; border-radius: 12px; padding: 12px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
     .btn-ghost { background: #fff; color: var(--muted); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .soft-input, .soft-select, .soft-textarea { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; font-family: inherit; background: #fff; }
@@ -92,6 +93,7 @@
         <h1 class="text-[15px] font-extrabold text-[#243b61] tracking-wide uppercase leading-snug m-0">Автоматизированное рабочее место<br>следователя</h1>
       </div>
 
+      <!-- ВКЛАДКА 1: СВОДКА -->
       <main id="view-svodka">
         <section class="grid grid-cols-3 gap-2 mb-4">
           <button type="button" id="tileCases" class="metric-tile" data-action="focus-metric" data-kind="cases"><div class="metric-num">0</div><div class="text-[10px] font-bold text-slate-500 uppercase leading-tight mt-1">В производстве</div></button>
@@ -102,7 +104,7 @@
         <section class="card">
           <div class="calendar-header">
             <button type="button" class="btn-ghost px-3 py-1.5" data-action="shift-date" data-delta="-1">◀</button>
-            <div id="calendarMonthTitle" class="calendar-title text-center">Ноябрь 2026</div>
+            <div id="calendarMonthTitle" class="calendar-title text-center">Декабрь 2026</div>
             <button type="button" class="btn-ghost px-3 py-1.5" data-action="shift-date" data-delta="1">▶</button>
           </div>
           <div class="view-toggles">
@@ -129,6 +131,7 @@
         </div>
       </main>
 
+      <!-- ВКЛАДКА 2: ДЕЛА -->
       <main id="view-cases" class="hidden">
         <div class="mb-3"><h2 class="text-lg font-extrabold text-[#243b61] m-0">Уголовные дела</h2></div>
         <div class="flex gap-2 mb-4">
@@ -149,43 +152,50 @@
         </section>
       </main>
 
+      <!-- ВКЛАДКА 3: БЛАНКИ (С ВСТРОЕННЫМ ИИ ДЛЯ ШАПКИ И ГЕНЕРАЦИИ ПО ДЕЛУ) -->
       <main id="view-blanks" class="hidden">
         <div class="card">
-          <div class="card-title">Бланки следователя</div>
+          <div class="card-title">
+            <span>Бланки следователя</span>
+            <span id="blankAiBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">ИИ не настроен</span>
+          </div>
           <input type="text" id="blankSearch" class="soft-input mb-3" placeholder="Поиск по названию бланка..." oninput="renderBlankSelect()" />
           <div class="grid grid-cols-3 gap-1.5 mb-4">
             <button type="button" id="bGrp-Постановления" class="btn-secondary text-[11px] py-2" data-action="set-blank-group" data-grp="Постановления">Постановления</button>
             <button type="button" id="bGrp-Протоколы" class="btn-ghost text-[11px] py-2" data-action="set-blank-group" data-grp="Протоколы">Протоколы</button>
             <button type="button" id="bGrp-Иные" class="btn-ghost text-[11px] py-2" data-action="set-blank-group" data-grp="Иные">Иные</button>
           </div>
-          <select id="blankPicker" class="soft-select mb-4" onchange="updateBlankDraft()"></select>
+          <select id="blankPicker" class="soft-select mb-4" onchange="onBlankPickerChange()"></select>
           <div class="mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
             <label class="flex items-center gap-2 text-xs font-bold cursor-pointer"><input type="radio" name="bMode" value="empty" onchange="onBlankModeChange()" /><span>1. Бланк пустой</span></label>
-            <label class="flex items-center gap-2 text-xs font-bold cursor-pointer"><input type="radio" name="bMode" value="header" onchange="onBlankModeChange()" /><span>2. Бланк пустой с шапкой</span></label>
-            <label class="flex items-center gap-2 text-xs font-bold cursor-pointer"><input type="radio" name="bMode" value="case" checked onchange="onBlankModeChange()" /><span>3. Сгенерировать документ</span></label>
+            <label class="flex items-center gap-2 text-xs font-bold cursor-pointer"><input type="radio" name="bMode" value="header" onchange="onBlankModeChange()" /><span>2. Бланк пустой с шапкой (ИИ вставит должность и ФИО)</span></label>
+            <label class="flex items-center gap-2 text-xs font-bold cursor-pointer"><input type="radio" name="bMode" value="case" checked onchange="onBlankModeChange()" /><span>3. Сгенерировать документ (ИИ изучит бланк и дело)</span></label>
             <div id="blankCasePickerWrap" class="pt-1">
               <label class="text-[11px] font-bold text-slate-600 block mb-1">Выберите уголовное дело:</label>
-              <select id="blankCaseSelect" class="soft-select text-xs" onchange="updateBlankDraft()"></select>
+              <select id="blankCaseSelect" class="soft-select text-xs" onchange="onBlankModeChange()"></select>
             </div>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button type="button" class="btn-primary flex-1 text-[11px]" data-action="download-docx">Скачать .DOCX</button>
-            <button type="button" class="btn-secondary flex-1 text-[11px]" data-action="download-original-file">Открыть / скачать оригинал</button>
+            <button type="button" id="btnRunBlankAi" class="btn-primary flex-1 text-[11px] bg-[#1e3a6e]" data-action="run-blank-ai">Выполнить через ИИ</button>
+            <button type="button" class="btn-secondary flex-1 text-[11px]" data-action="download-docx">Скачать .DOCX</button>
+            <button type="button" class="btn-ghost text-[11px]" data-action="download-original-file">Оригинал</button>
           </div>
         </div>
         <div class="card">
           <div class="flex justify-between items-center mb-2 gap-2">
             <span class="text-[11px] font-bold text-slate-600">Текст выбранного бланка</span>
-            <button type="button" class="text-[11px] font-bold text-[#334e7b] bg-[#eef3fb] px-2.5 py-1 rounded-lg shrink-0" data-action="reset-blank-draft">Сбросить</button>
+            <button type="button" class="text-[11px] font-bold text-[#334e7b] bg-[#eef3fb] px-2.5 py-1 rounded-lg shrink-0" data-action="reset-blank-draft">Исходный текст</button>
           </div>
           <textarea id="blankEditor" class="soft-textarea" rows="16" style="font-family:'Times New Roman',serif; font-size:13.5px; line-height:1.45;"></textarea>
         </div>
       </main>
 
+      <!-- ВКЛАДКА 4: ДЕЙСТВИЯ -->
       <main id="view-actions" class="hidden">
         <div class="card"><div class="card-title">Все действия</div><div id="allActionsContainer"></div></div>
       </main>
 
+      <!-- ВКЛАДКА 5: ПРОФИЛЬ -->
       <main id="view-profile" class="hidden">
         <div class="sub-block">
           <div class="sub-header" data-action="toggle-accordion" data-target="profSyncBody"><span>Синхронизация и резервная копия</span><span id="chev-profSyncBody">▼</span></div>
@@ -209,6 +219,48 @@
               <div><label class="text-[11px] font-bold text-slate-600">Следственный орган</label><input type="text" id="profOrg" class="soft-input" oninput="onProfileInput()" /></div>
               <div><label class="text-[11px] font-bold text-slate-600">Должность и звание</label><input type="text" id="profRank" class="soft-input" oninput="onProfileInput()" /></div>
               <div><label class="text-[11px] font-bold text-slate-600">ФИО</label><input type="text" id="profFio" class="soft-input" oninput="onProfileInput()" /></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- НАСТРОЙКИ ИИ, ПРАВИЛА И КОНТРОЛЬ СРОКОВ В КАЛЕНДАРЕ -->
+        <div class="sub-block border border-blue-200">
+          <div class="sub-header bg-[#eef3fb] text-[#1e3a6e]" data-action="toggle-accordion" data-target="profAiBody">
+            <span>Настройки ИИ, правила и сроки</span><span id="chev-profAiBody">▼</span>
+          </div>
+          <div id="profAiBody" class="sub-body space-y-4">
+            <div class="space-y-2.5">
+              <div class="text-xs font-bold text-slate-700">1. Подключение внешнего ИИ</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 block mb-1">API Endpoint</label>
+                  <input type="text" id="aiEndpoint" class="soft-input text-xs" placeholder="https://api.openai.com/v1/chat/completions" oninput="saveAiSettings()" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 block mb-1">Модель</label>
+                  <input type="text" id="aiModel" class="soft-input text-xs" placeholder="gpt-4o-mini" oninput="saveAiSettings()" />
+                </div>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 block mb-1">API Key</label>
+                <input type="password" id="aiApiKey" class="soft-input text-xs" placeholder="sk-..." oninput="saveAiSettings()" />
+              </div>
+            </div>
+
+            <div class="border-t pt-3 border-slate-100 space-y-2">
+              <div class="text-xs font-bold text-slate-700">2. База правил и справочник сроков для ИИ</div>
+              <p class="text-[11px] text-slate-500">Добавляй сюда правила оформления бланков, команды и справочную информацию о процессуальных сроках — ИИ будет опираться на них при составлении документов и расчёте дат.</p>
+              <textarea id="aiNewRuleInput" class="soft-textarea text-xs" rows="3" placeholder="Например: Срок предварительного следствия — 2 месяца со дня возбуждения УД (ст. 162 УПК РФ); ходатайство о продлении подаётся не позднее чем за 5 суток..."></textarea>
+              <button type="button" class="btn-secondary w-full text-xs py-2.5" data-action="ai-add-rule">+ Сохранить правило / информацию о сроках</button>
+              <div id="aiRulesList" class="space-y-2 pt-1"></div>
+            </div>
+
+            <div class="border-t pt-3 border-slate-100 space-y-2 bg-slate-50 p-3 rounded-xl">
+              <div class="text-xs font-bold text-[#1e3a6e]">3. Отметить сроки по делу в календаре через ИИ</div>
+              <p class="text-[11px] text-slate-500">ИИ проанализирует выбранное дело, твои правила о сроках и автоматически добавит контрольные даты и напоминания в календарь.</p>
+              <select id="aiDeadlineCaseSelect" class="soft-select text-xs"></select>
+              <button type="button" id="btnAiSyncDeadlines" class="btn-primary w-full text-xs py-2.5" data-action="ai-schedule-case-deadlines">Рассчитать и отметить в календаре</button>
+              <div id="aiDeadlineLog" class="text-[11px] text-slate-600 whitespace-pre-wrap"></div>
             </div>
           </div>
         </div>
@@ -402,7 +454,7 @@
       return str.replace(/\\/g, '/');
     }
 
-    async function extractTextFromFileOrZipEntry(getBufferFn, rawName) {
+    async function extractTextFromBuffer(getBufferFn, rawName) {
       const extMatch = decodeFileNameSmart(rawName).toLowerCase().match(/\.([a-z0-9]{1,8})$/);
       const ext = extMatch ? extMatch[1] : '';
       try {
@@ -425,7 +477,7 @@
         }
         if (ext === 'doc') {
           const dec1251 = new TextDecoder('windows-1251', { fatal: false }).decode(new Uint8Array(await getBufferFn('arraybuffer')));
-          return (dec1251.match(/[А-Яа-яЁё№«»"().,\-–—_/:\s]{4,}/g) || []).map(s => s.replace(/[ \t]+/g, ' ').trim()).filter(s => s.length >= 4 && /[а-яА-ЯёЁ]{2,}/.test(s)).slice(0, 80).join('\n').trim();
+          return (dec1251.match(/[А-Яа-яЁё№«»"().,\-–—_/:\s]{4,}/g) || []).map(s => s.replace(/[ \t]+/g, ' ').trim()).filter(s => s.length >= 4 && /[а-яА-ЯёЁ]{2,}/.test(s)).slice(0, 120).join('\n').trim();
         }
       } catch (e) {}
       return '';
@@ -445,7 +497,18 @@
 
     function jumpToDate(isoDate) { if (isoDate && /^\d{4}-\d{2}-\d{2}$/.test(isoDate)) { selectedDay = isoDate; currentViewDate = parseDate(isoDate); } }
 
-    const defaultWorkspace = () => ({ eventsData: [], casesData: [], kbMaterials: [], blankTemplates: {}, eventCategories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)), profile: { org: 'СО ОП № 4 СУ УМВД России', rank: 'следователь', fio: '' }, updatedAt: new Date().toISOString() });
+    const defaultWorkspace = () => ({
+      eventsData: [],
+      casesData: [],
+      kbMaterials: [],
+      blankTemplates: {},
+      aiConfig: { endpoint: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', apiKey: '' },
+      aiRules: [],
+      eventCategories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+      profile: { org: 'СО ОП № 4 СУ УМВД России', rank: 'следователь', fio: '' },
+      updatedAt: new Date().toISOString()
+    });
+
     function normalizeWorkspacePayload(raw) {
       const base = defaultWorkspace();
       if (!raw || typeof raw !== 'object') return base;
@@ -454,6 +517,8 @@
         casesData: Array.isArray(raw.casesData) ? raw.casesData : [],
         kbMaterials: Array.isArray(raw.kbMaterials) ? raw.kbMaterials : [],
         blankTemplates: (raw.blankTemplates && typeof raw.blankTemplates === 'object') ? raw.blankTemplates : {},
+        aiConfig: (raw.aiConfig && typeof raw.aiConfig === 'object') ? { ...base.aiConfig, ...raw.aiConfig } : base.aiConfig,
+        aiRules: Array.isArray(raw.aiRules) ? raw.aiRules : [],
         eventCategories: raw.eventCategories || base.eventCategories,
         profile: raw.profile || base.profile,
         updatedAt: raw.updatedAt || base.updatedAt
@@ -471,6 +536,22 @@
     function setCloudIndicator(mode, label) { document.getElementById('cloudText').innerHTML = `<span class="w-2 h-2 rounded-full ${mode==='ok'?'bg-emerald-400':mode==='sync'?'bg-sky-400':'bg-amber-400'}"></span> ${label}`; }
     function saveLocal() { try { localStorage.setItem(currentUser ? `iar_ws_${currentUser.id}` : 'iar_ws_guest', JSON.stringify(ws)); } catch (e) {} }
     function loadLocal() { try { const raw = localStorage.getItem(currentUser ? `iar_ws_${currentUser.id}` : 'iar_ws_guest'); if (raw) ws = normalizeWorkspacePayload(JSON.parse(raw)); ws.casesData.forEach(c => syncCaseDeadlineInCalendar(c)); } catch (e) {} }
+
+    function hasAiReady() {
+      return Boolean((ws.aiConfig?.endpoint || '').trim() && (ws.aiConfig?.model || '').trim() && (ws.aiConfig?.apiKey || '').trim());
+    }
+
+    function updateBlankAiBadge() {
+      const badge = document.getElementById('blankAiBadge');
+      if (!badge) return;
+      if (hasAiReady()) {
+        badge.textContent = 'ИИ активен';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+      } else {
+        badge.textContent = 'ИИ: укажите ключ в Профиле';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+      }
+    }
 
     async function fetchGlobalBlanks() {
       if (!navigator.onLine || !supabaseClient || isOfflineSession) return;
@@ -497,7 +578,7 @@
             if (isForce) showToast('Данные восстановлены из облака!');
           } else { await pushToCloud(); }
         } else { await pushToCloud(); }
-        syncProfileInputs(); renderAll(); setCloudIndicator('ok', 'Облако'); document.getElementById('lastSyncTime').textContent = new Date().toLocaleTimeString('ru-RU');
+        syncProfileInputs(); syncAiSettingsInputs(); renderAll(); setCloudIndicator('ok', 'Облако'); document.getElementById('lastSyncTime').textContent = new Date().toLocaleTimeString('ru-RU');
       } catch (err) { setCloudIndicator('warn', 'Локально'); }
     }
 
@@ -605,6 +686,7 @@
       loadLocal();
       initCaseFormDates();
       syncProfileInputs();
+      syncAiSettingsInputs();
       renderAll();
       if (navigator.onLine && supabaseClient && !isOfflineSession) {
         await fetchGlobalBlanks();
@@ -616,9 +698,9 @@
 
     function switchTab(tab) {
       ['svodka', 'cases', 'blanks', 'actions', 'profile'].forEach(t => { document.getElementById('view-' + t).classList.toggle('hidden', t !== tab); document.getElementById('tab-' + t).classList.toggle('active', t === tab); });
-      if (tab === 'profile') { syncProfileInputs(); renderCategorySettings(); renderKbSection(); if (currentUser?.email === ADMIN_EMAIL) renderAdminBlanks(); }
+      if (tab === 'profile') { syncProfileInputs(); syncAiSettingsInputs(); renderCategorySettings(); renderKbSection(); if (currentUser?.email === ADMIN_EMAIL) renderAdminBlanks(); }
       if (tab === 'actions') renderAllActionsList();
-      if (tab === 'blanks') renderBlankSelect();
+      if (tab === 'blanks') { updateBlankAiBadge(); renderBlankSelect(); }
     }
     function toggleAccordion(id) { const el = document.getElementById(id); el.classList.toggle('hidden'); const chev = document.getElementById('chev-' + id); if (chev) chev.textContent = el.classList.contains('hidden') ? '▼' : '▲'; }
     function focusMetric(kind) {
@@ -769,6 +851,253 @@
     function addCategory() { const name = sanitizeText(document.getElementById('newCatName').value), color = document.getElementById('newCatColor').value; if (!name) { showToast('Введите название'); return; } ws.eventCategories['cat_' + Date.now()] = { label: name, bg: color + '20', text: color, border: color }; document.getElementById('newCatName').value = ''; renderCategorySettings(); renderCalendarSection(); scheduleSync(); showToast('Цвет добавлен'); }
     function deleteCategory(id) { if (confirm('Удалить этот цвет?')) { delete ws.eventCategories[id]; renderCategorySettings(); renderCalendarSection(); scheduleSync(); } }
 
+    // === ИИ: НАСТРОЙКИ, ПРАВИЛА, БЛАНКИ И СРОКИ В КАЛЕНДАРЕ ===
+    function syncAiSettingsInputs() {
+      const ep = document.getElementById('aiEndpoint');
+      const md = document.getElementById('aiModel');
+      const ky = document.getElementById('aiApiKey');
+      const dlSel = document.getElementById('aiDeadlineCaseSelect');
+      if (ep) ep.value = ws.aiConfig?.endpoint || 'https://api.openai.com/v1/chat/completions';
+      if (md) md.value = ws.aiConfig?.model || 'gpt-4o-mini';
+      if (ky) ky.value = ws.aiConfig?.apiKey || '';
+      if (dlSel) {
+        dlSel.innerHTML = ws.casesData.length
+          ? ws.casesData.map(c => `<option value="${esc(c.id)}">УД № ${esc(cleanCaseNumber(c.number))} (возб. ${esc(c.opened || '—')}, срок ${esc(c.deadline || '—')})</option>`).join('')
+          : '<option value="">— нет дел —</option>';
+      }
+      renderAiRulesList();
+      updateBlankAiBadge();
+    }
+
+    function saveAiSettings() {
+      ws.aiConfig = {
+        endpoint: (document.getElementById('aiEndpoint')?.value || '').trim(),
+        model: (document.getElementById('aiModel')?.value || '').trim(),
+        apiKey: (document.getElementById('aiApiKey')?.value || '').trim()
+      };
+      updateBlankAiBadge();
+      scheduleSync();
+    }
+
+    function renderAiRulesList() {
+      const box = document.getElementById('aiRulesList');
+      if (!box) return;
+      if (!ws.aiRules || !ws.aiRules.length) {
+        box.innerHTML = '<div class="text-[11px] text-slate-400">Правила и справочные сведения о сроках пока не добавлены.</div>';
+        return;
+      }
+      box.innerHTML = ws.aiRules.map((r, i) => `
+        <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex justify-between items-start gap-2 text-xs">
+          <div class="whitespace-pre-wrap text-slate-700">${esc(r)}</div>
+          <button type="button" class="text-red-500 font-bold px-1.5 shrink-0" data-action="ai-del-rule" data-idx="${i}">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addAiRule() {
+      const inp = document.getElementById('aiNewRuleInput');
+      const val = (inp?.value || '').trim();
+      if (!val) { showToast('Введите правило или информацию о сроках'); return; }
+      ws.aiRules.unshift(val);
+      inp.value = '';
+      renderAiRulesList();
+      scheduleSync();
+      showToast('Сохранено в правила ИИ');
+    }
+
+    function deleteAiRule(idx) {
+      ws.aiRules.splice(idx, 1);
+      renderAiRulesList();
+      scheduleSync();
+    }
+
+    async function callExternalAi(systemPrompt, userPrompt) {
+      saveAiSettings();
+      if (!hasAiReady()) {
+        throw new Error('Не заполнены Endpoint, модель или API Key в Профиле');
+      }
+      const resp = await fetch(ws.aiConfig.endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${ws.aiConfig.apiKey}`
+        },
+        body: JSON.stringify({
+          model: ws.aiConfig.model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ],
+          temperature: 0.15
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+      return (data?.choices?.[0]?.message?.content || '').trim();
+    }
+
+    async function getRawBlankSourceText(blank) {
+      if (!blank) return '';
+      const cached = ws.blankTemplates?.[blank.id] || '';
+      if (cached.trim()) return cached;
+      if (blank.file_url) {
+        try {
+          const resp = await fetch(blank.file_url);
+          if (resp.ok) {
+            const buf = await resp.arrayBuffer();
+            const extracted = await extractTextFromBuffer(async (type) => {
+              if (type === 'arraybuffer') return buf;
+              return new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(buf));
+            }, blank.file_url);
+            if (extracted && extracted.trim()) {
+              ws.blankTemplates[blank.id] = extracted;
+              scheduleSync();
+              return extracted;
+            }
+          }
+        } catch (e) {}
+      }
+      return buildStrictBlankTemplateText(blank);
+    }
+
+    async function runBlankAiAction() {
+      const blank = globalBlanks.find(b => b.id === document.getElementById('blankPicker').value);
+      const mode = (document.querySelector('input[name="bMode"]:checked') || {}).value || 'case';
+      const editor = document.getElementById('blankEditor');
+      const btn = document.getElementById('btnRunBlankAi');
+
+      if (!blank) { showToast('Сначала выберите бланк'); return; }
+      const rawTemplate = await getRawBlankSourceText(blank);
+
+      if (mode === 'empty') {
+        editor.value = rawTemplate;
+        showToast('Открыт пустой бланк');
+        return;
+      }
+
+      if (!hasAiReady()) {
+        // Локальный запасной вариант, если ключ ИИ ещё не введён
+        updateBlankDraftFallback(blank, rawTemplate, mode);
+        showToast('ИИ не настроен (выполнено локально)');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'ИИ изучает файл...';
+
+      try {
+        const rulesText = ws.aiRules.length ? ws.aiRules.map((r, i) => `${i + 1}. ${r}`).join('\n') : 'нет';
+        const profileInfo = `Следственный орган: ${ws.profile.org || 'не указано'}\nДолжность и звание: ${ws.profile.rank || 'не указано'}\nФИО: ${ws.profile.fio || 'не указано'}`;
+
+        if (mode === 'header') {
+          const sys = [
+            'Ты — помощник по оформлению процессуальных бланков.',
+            'Задача: взять исходный пустой бланк и аккуратно вставить в его шапку (и в реквизиты должностного лица, если они предусмотрены в верхней части) данные из профиля пользователя (следственный орган, должность, звание, ФИО).',
+            'Остальной текст бланка, пропуски и поля для заполнения оставь пустыми в неизменном виде. Верни только готовый текст документа без комментариев и markdown-обёрток.',
+            'Правила пользователя:\n' + rulesText
+          ].join('\n\n');
+
+          const usr = `Данные профиля:\n${profileInfo}\n\nНазвание бланка: ${blank.title}\n\nИсходный текст бланка:\n${rawTemplate}`;
+          const aiText = await callExternalAi(sys, usr);
+          if (aiText) editor.value = aiText;
+          showToast('Шапка вставлена с помощью ИИ');
+        } else {
+          const kase = ws.casesData.find(c => c.id === document.getElementById('blankCaseSelect').value) || null;
+          if (!kase) {
+            showToast('Выберите уголовное дело');
+            return;
+          }
+          const casePayload = JSON.stringify({
+            number: kase.number,
+            opened: kase.opened,
+            deadline: kase.deadline,
+            articles: kase.articles,
+            fabula: kase.fabula,
+            participants: kase.participants,
+            plan: kase.plan
+          }, null, 2);
+
+          const sys = [
+            'Ты — помощник следователя по составлению процессуальных документов.',
+            'Задача: внимательно изучить структуру и текст выбранного файла-бланка и заполнить его согласно материалам выбранного уголовного дела и реквизитам профиля.',
+            'Строго соблюдай форму бланка. Не выдумывай факты, даты, адреса или паспортные данные, которых нет в деле — для отсутствующих сведений оставляй прочерки или пометки [уточнить].',
+            'Верни только текст итогового документа без пояснений и markdown-рамок.',
+            'Правила пользователя:\n' + rulesText
+          ].join('\n\n');
+
+          const usr = `Профиль:\n${profileInfo}\n\nМатериалы уголовного дела:\n${casePayload}\n\nНазвание бланка: ${blank.title}\n\nТекст бланка:\n${rawTemplate}`;
+          const aiText = await callExternalAi(sys, usr);
+          if (aiText) editor.value = aiText;
+          showToast('Документ сгенерирован ИИ');
+        }
+      } catch (err) {
+        showToast('Ошибка ИИ: ' + (err.message || err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Выполнить через ИИ';
+      }
+    }
+
+    async function aiScheduleCaseDeadlines() {
+      const caseId = document.getElementById('aiDeadlineCaseSelect')?.value;
+      const kase = ws.casesData.find(c => c.id === caseId);
+      const logEl = document.getElementById('aiDeadlineLog');
+      const btn = document.getElementById('btnAiSyncDeadlines');
+
+      if (!kase) { showToast('Выберите дело'); return; }
+      if (!hasAiReady()) { showToast('Укажите Endpoint, модель и API Key выше'); return; }
+
+      btn.disabled = true;
+      btn.textContent = 'ИИ рассчитывает сроки...';
+      logEl.textContent = '';
+
+      try {
+        const rulesText = ws.aiRules.length ? ws.aiRules.map((r, i) => `${i + 1}. ${r}`).join('\n') : 'Используй общие нормы УПК РФ о сроках предварительного расследования.';
+        const sys = [
+          'Ты — помощник по контролю процессуальных сроков в уголовном судопроизводстве.',
+          'Опираясь на переданные правила пользователя и данные уголовного дела, определи все важные контрольные даты и напоминания (окончание срока, подача ходатайства о продлении, уведомления, следственные действия из плана и т.п.).',
+          'Верни ответ СТРОГО в формате JSON-массива объектов без какого-либо лишнего текста и без ```json:',
+          '[{"date":"YYYY-MM-DD","time":"10:00","title":"Краткое название события","color":"term"}]',
+          'Поле color может быть: "term" (Контроль), "court" (Суд / Прокурор), "work" (Следствие), "expert" (Экспертиза).'
+        ].join('\n');
+
+        const usr = `Сегодня: ${getTodayIso()}\n\nПравила и информация о сроках от пользователя:\n${rulesText}\n\nДело:\n${JSON.stringify(kase, null, 2)}`;
+        const rawResp = await callExternalAi(sys, usr);
+        const jsonMatch = rawResp.match(/\[[\s\S]*\]/);
+        if (!jsonMatch) throw new Error('ИИ вернул ответ не в формате списка дат');
+        const items = JSON.parse(jsonMatch[0]);
+        if (!Array.isArray(items) || !items.length) throw new Error('Список дат пуст');
+
+        const lbl = `УД № ${cleanCaseNumber(kase.number)}`;
+        let added = 0;
+        for (const it of items) {
+          if (!it.date || !/^\d{4}-\d{2}-\d{2}$/.test(it.date) || !it.title) continue;
+          const time = /^\d{2}:\d{2}$/.test(it.time || '') ? it.time : '10:00';
+          const color = ws.eventCategories[it.color] ? it.color : 'term';
+          ws.eventsData.push({
+            id: 'ai_dl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            title: sanitizeText(it.title),
+            dt: `${it.date}T${time}`,
+            caseNum: lbl,
+            color
+          });
+          added++;
+        }
+
+        if (items[0]?.date) jumpToDate(items[0].date);
+        renderAll();
+        scheduleSync();
+        logEl.textContent = `В календарь добавлено событий: ${added}.`;
+        showToast(`Отмечено в календаре: ${added}`);
+      } catch (err) {
+        logEl.textContent = 'Ошибка: ' + (err.message || err);
+        showToast('Не удалось рассчитать сроки');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Рассчитать и отметить в календаре';
+      }
+    }
+
     function renderKbSection() {
       document.getElementById('kbCatChips').innerHTML = KB_CATEGORIES.map(c => `<button type="button" data-action="toggle-kb-cat" data-cat="${esc(c)}" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border ${kbSelectedCats.includes(c) ? 'bg-[#334e7b] text-white border-[#334e7b]' : 'bg-white text-slate-600 border-slate-200'}">${esc(c)}</button>`).join('');
       const list = document.getElementById('kbMaterialList');
@@ -804,7 +1133,7 @@
 
     async function saveSingleBlankItem(rawName, category, getBufferFn, index) {
       const title = titleFromPath(rawName, index);
-      const extractedText = await extractTextFromFileOrZipEntry(getBufferFn, rawName);
+      const extractedText = await extractTextFromBuffer(getBufferFn, rawName);
       const safeStorageName = buildSafeStorageName(rawName, index);
       const blob = await getBufferFn('blob');
       const { error: upErr } = await supabaseClient.storage.from('global-blanks').upload(safeStorageName, blob);
@@ -1002,8 +1331,47 @@
       await fetchGlobalBlanks(); renderAdminBlanks(); showToast('Бланк удален');
     }
 
-    function setBlankGroup(grp) { currentBlankGrp = grp; ['Постановления', 'Протоколы', 'Иные'].forEach(g => document.getElementById('bGrp-' + g).className = g === grp ? 'btn-secondary text-[11px] py-2' : 'btn-ghost text-[11px] py-2'); renderBlankSelect(); }
-    function onBlankModeChange() { document.getElementById('blankCasePickerWrap').classList.toggle('hidden', ((document.querySelector('input[name="bMode"]:checked') || {}).value || 'case') !== 'case'); updateBlankDraft(); }
+    function setBlankGroup(grp) {
+      currentBlankGrp = grp;
+      ['Постановления', 'Протоколы', 'Иные'].forEach(g => document.getElementById('bGrp-' + g).className = g === grp ? 'btn-secondary text-[11px] py-2' : 'btn-ghost text-[11px] py-2');
+      renderBlankSelect();
+    }
+
+    async function onBlankPickerChange() {
+      const blank = globalBlanks.find(b => b.id === document.getElementById('blankPicker').value);
+      if (!blank) {
+        document.getElementById('blankEditor').value = 'Выберите бланк в списке выше или загрузите файлы/архив/папку в разделе «Профиль» -> «Управление общими бланками».';
+        return;
+      }
+      const mode = (document.querySelector('input[name="bMode"]:checked') || {}).value || 'case';
+      if (mode === 'empty') {
+        document.getElementById('blankEditor').value = await getRawBlankSourceText(blank);
+      } else if (hasAiReady()) {
+        await runBlankAiAction();
+      } else {
+        const raw = await getRawBlankSourceText(blank);
+        updateBlankDraftFallback(blank, raw, mode);
+      }
+    }
+
+    async function onBlankModeChange() {
+      const mode = (document.querySelector('input[name="bMode"]:checked') || {}).value || 'case';
+      document.getElementById('blankCasePickerWrap').classList.toggle('hidden', mode !== 'case');
+      const blank = globalBlanks.find(b => b.id === document.getElementById('blankPicker').value);
+      if (!blank) {
+        document.getElementById('blankEditor').value = 'Выберите бланк в списке выше или загрузите файлы/архив/папку в разделе «Профиль» -> «Управление общими бланками».';
+        return;
+      }
+      if (mode === 'empty') {
+        document.getElementById('blankEditor').value = await getRawBlankSourceText(blank);
+      } else if (hasAiReady()) {
+        await runBlankAiAction();
+      } else {
+        const raw = await getRawBlankSourceText(blank);
+        updateBlankDraftFallback(blank, raw, mode);
+      }
+    }
+
     function renderBlankSelect() {
       const q = (document.getElementById('blankSearch')?.value || '').toLowerCase();
       let list = globalBlanks.filter(b => b.category === currentBlankGrp);
@@ -1041,18 +1409,22 @@
         .replace(/(следовател\w*[:\s]*)[_.\s…—–-]{2,}/gi, `$1${rankFio}`);
     }
 
-    function updateBlankDraft() {
-      const blank = globalBlanks.find(b => b.id === document.getElementById('blankPicker').value);
-      const mode = (document.querySelector('input[name="bMode"]:checked') || {}).value || 'case';
+    function updateBlankDraftFallback(blank, baseDocText, mode) {
       const org = (ws.profile?.org || '').trim() || '______________________';
       const rank = (ws.profile?.rank || '').trim() || '______________________';
       const fio = (ws.profile?.fio || '').trim() || '______________________';
       const editor = document.getElementById('blankEditor');
-      if (!blank) { editor.value = 'Выберите бланк в списке выше или загрузите файлы/архив/папку в разделе «Профиль» -> «Управление общими бланками».'; return; }
-      const baseDocText = buildStrictBlankTemplateText(blank), headerBlock = `${org}\n${rank} ${fio}\n\n`;
+      const headerBlock = `${org}\n${rank} ${fio}\n\n`;
       if (mode === 'empty') editor.value = baseDocText;
       else if (mode === 'header') editor.value = `${headerBlock}${baseDocText}`;
       else editor.value = `${headerBlock}${fillBlankStrictlyFromCase(baseDocText, ws.casesData.find(c => c.id === document.getElementById('blankCaseSelect').value) || null, ws.profile)}`;
+    }
+
+    async function resetBlankDraftToRaw() {
+      const blank = globalBlanks.find(b => b.id === document.getElementById('blankPicker').value);
+      if (!blank) return;
+      document.getElementById('blankEditor').value = await getRawBlankSourceText(blank);
+      showToast('Загружен исходный текст файла');
     }
 
     function downloadBlankDocx() {
@@ -1074,10 +1446,10 @@
     }
 
     function syncProfileInputs() { document.getElementById('profOrg').value = ws.profile.org || ''; document.getElementById('profRank').value = ws.profile.rank || ''; document.getElementById('profFio').value = ws.profile.fio || ''; }
-    function onProfileInput() { ws.profile.org = document.getElementById('profOrg').value; ws.profile.rank = document.getElementById('profRank').value; ws.profile.fio = document.getElementById('profFio').value; updateBlankDraft(); scheduleSync(); }
+    function onProfileInput() { ws.profile.org = document.getElementById('profOrg').value; ws.profile.rank = document.getElementById('profRank').value; ws.profile.fio = document.getElementById('profFio').value; scheduleSync(); }
     function renderAllActionsList() { const sorted = [...ws.eventsData].sort((a, b) => (a.dt || '').localeCompare(b.dt || '')); document.getElementById('allActionsContainer').innerHTML = sorted.length ? sorted.map(ev => `<div class="p-3 rounded-xl border-l-4 mb-2 flex justify-between items-center bg-slate-50" style="border-left-color:${(ws.eventCategories[ev.color] || { border: '#cbd5e1' }).border}"><div><div class="text-[13px] font-bold text-slate-800">${esc(ev.title)}</div><div class="text-[11px] text-slate-500 mt-0.5">${esc((ev.dt || '').replace('T', ' '))}</div></div><button type="button" class="btn-ghost text-[10px] py-1 px-2" data-action="open-event" data-id="${esc(ev.id)}">Изм.</button></div>`).join('') : '<div class="text-xs text-slate-400">Нет действий</div>'; }
     function renderMetrics() { const todayIso = getTodayIso(); document.querySelector('#tileCases .metric-num').textContent = String(ws.casesData.length); document.querySelector('#tileUrgent .metric-num').textContent = String(ws.casesData.filter(c => daysUntil(c.deadline) <= (c.leadDays || 10)).length); document.querySelector('#tileToday .metric-num').textContent = String(ws.eventsData.filter(e => e.dt && e.dt.startsWith(todayIso)).length); }
-    function renderAll() { renderMetrics(); renderCalendarSection(); renderSvodkaDeadlines(); renderCasesList(); renderBlankSelect(); if (!document.getElementById('view-profile').classList.contains('hidden')) { renderCategorySettings(); renderKbSection(); if (currentUser?.email === ADMIN_EMAIL) renderAdminBlanks(); } }
+    function renderAll() { renderMetrics(); renderCalendarSection(); renderSvodkaDeadlines(); renderCasesList(); updateBlankAiBadge(); renderBlankSelect(); if (!document.getElementById('view-profile').classList.contains('hidden')) { syncAiSettingsInputs(); renderCategorySettings(); renderKbSection(); if (currentUser?.email === ADMIN_EMAIL) renderAdminBlanks(); } }
 
     document.body.addEventListener('click', (e) => {
       const el = e.target.closest('[data-action]'); if (!el) return;
@@ -1087,6 +1459,10 @@
         case 'set-cal-view': setCalendarView(el.dataset.view); break;
         case 'shift-date': shiftDate(Number(el.dataset.delta)); break;
         case 'force-pull-cloud': pullFromCloud(true); break;
+        case 'run-blank-ai': runBlankAiAction(); break;
+        case 'ai-add-rule': addAiRule(); break;
+        case 'ai-del-rule': deleteAiRule(idx); break;
+        case 'ai-schedule-case-deadlines': aiScheduleCaseDeadlines(); break;
         case 'admin-upload-zip': adminUploadZip(); break;
         case 'admin-upload-files': adminUploadFiles(); break;
         case 'admin-upload-folder': adminUploadFolder(); break;
@@ -1097,7 +1473,7 @@
         case 'eb-open-original': openBlankOriginalById(document.getElementById('ebId').value); break;
         case 'admin-del-blank': adminDeleteBlank(id, el.dataset.file); break;
         case 'download-original-file': downloadOriginalFile(); break;
-        case 'reset-blank-draft': updateBlankDraft(); showToast('Шаблон сброшен'); break;
+        case 'reset-blank-draft': resetBlankDraftToRaw(); break;
         case 'pull-from-cloud': pullFromCloud(); break;
         case 'focus-metric': focusMetric(el.dataset.kind); break;
         case 'toggle-accordion': toggleAccordion(el.dataset.target); break;
