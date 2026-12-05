@@ -152,7 +152,7 @@
         </section>
       </main>
 
-      <!-- ВКЛАДКА 3: БЛАНКИ (С ВСТРОЕННЫМ ИИ ДЛЯ ШАПКИ И ГЕНЕРАЦИИ ПО ДЕЛУ) -->
+      <!-- ВКЛАДКА 3: БЛАНКИ -->
       <main id="view-blanks" class="hidden">
         <div class="card">
           <div class="card-title">
@@ -223,7 +223,6 @@
           </div>
         </div>
 
-        <!-- НАСТРОЙКИ ИИ, ПРАВИЛА И КОНТРОЛЬ СРОКОВ В КАЛЕНДАРЕ -->
         <div class="sub-block border border-blue-200">
           <div class="sub-header bg-[#eef3fb] text-[#1e3a6e]" data-action="toggle-accordion" data-target="profAiBody">
             <span>Настройки ИИ, правила и сроки</span><span id="chev-profAiBody">▼</span>
@@ -234,16 +233,16 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label class="text-[11px] font-bold text-slate-600 block mb-1">API Endpoint</label>
-                  <input type="text" id="aiEndpoint" class="soft-input text-xs" placeholder="https://api.openai.com/v1/chat/completions" oninput="saveAiSettings()" />
+                  <input type="text" id="aiEndpoint" class="soft-input text-xs" placeholder="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" oninput="saveAiSettings()" />
                 </div>
                 <div>
                   <label class="text-[11px] font-bold text-slate-600 block mb-1">Модель</label>
-                  <input type="text" id="aiModel" class="soft-input text-xs" placeholder="gpt-4o-mini" oninput="saveAiSettings()" />
+                  <input type="text" id="aiModel" class="soft-input text-xs" placeholder="gemini-2.5-flash" oninput="saveAiSettings()" />
                 </div>
               </div>
               <div>
                 <label class="text-[11px] font-bold text-slate-600 block mb-1">API Key</label>
-                <input type="password" id="aiApiKey" class="soft-input text-xs" placeholder="sk-..." oninput="saveAiSettings()" />
+                <input type="password" id="aiApiKey" class="soft-input text-xs" placeholder="AIza... или AQ..." oninput="saveAiSettings()" />
               </div>
             </div>
 
@@ -292,7 +291,6 @@
           </div>
         </div>
 
-        <!-- УПРАВЛЕНИЕ ОБЩИМИ БЛАНКАМИ: ZIP, ФАЙЛЫ, ПАПКИ + РЕДАКТИРОВАНИЕ / ПРОСМОТР / МАССОВОЕ УДАЛЕНИЕ -->
         <div id="adminPanelBlock" class="sub-block hidden border-2 border-red-200">
           <div class="sub-header bg-red-50 text-red-800" data-action="toggle-accordion" data-target="adminPanelBody">
             <span>Управление общими бланками</span><span id="chev-adminPanelBody">▼</span>
@@ -477,7 +475,16 @@
         }
         if (ext === 'doc') {
           const dec1251 = new TextDecoder('windows-1251', { fatal: false }).decode(new Uint8Array(await getBufferFn('arraybuffer')));
-          return (dec1251.match(/[А-Яа-яЁё№«»"().,\-–—_/:\s]{4,}/g) || []).map(s => s.replace(/[ \t]+/g, ' ').trim()).filter(s => s.length >= 4 && /[а-яА-ЯёЁ]{2,}/.test(s)).slice(0, 120).join('\n').trim();
+          return (dec1251.match(/[А-Яа-яЁё№«»"().,\-–—/:\s]{5,}/g) || [])
+            .map(s => s.replace(/[ \t]+/g, ' ').trim())
+            .filter(s => {
+              const words = s.match(/[А-Яа-яЁё]{3,}/g) || [];
+              const weird = (s.match(/[ыъьюэёйцкнгшщзхфвпрлджчсмтб]{4,}/gi) || []).length;
+              return words.length >= 2 && weird === 0;
+            })
+            .slice(0, 120)
+            .join('\n')
+            .trim();
         }
       } catch (e) {}
       return '';
@@ -502,7 +509,7 @@
       casesData: [],
       kbMaterials: [],
       blankTemplates: {},
-      aiConfig: { endpoint: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', apiKey: '' },
+      aiConfig: { endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.5-flash', apiKey: '' },
       aiRules: [],
       eventCategories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
       profile: { org: 'СО ОП № 4 СУ УМВД России', rank: 'следователь', fio: '' },
@@ -851,14 +858,13 @@
     function addCategory() { const name = sanitizeText(document.getElementById('newCatName').value), color = document.getElementById('newCatColor').value; if (!name) { showToast('Введите название'); return; } ws.eventCategories['cat_' + Date.now()] = { label: name, bg: color + '20', text: color, border: color }; document.getElementById('newCatName').value = ''; renderCategorySettings(); renderCalendarSection(); scheduleSync(); showToast('Цвет добавлен'); }
     function deleteCategory(id) { if (confirm('Удалить этот цвет?')) { delete ws.eventCategories[id]; renderCategorySettings(); renderCalendarSection(); scheduleSync(); } }
 
-    // === ИИ: НАСТРОЙКИ, ПРАВИЛА, БЛАНКИ И СРОКИ В КАЛЕНДАРЕ ===
     function syncAiSettingsInputs() {
       const ep = document.getElementById('aiEndpoint');
       const md = document.getElementById('aiModel');
       const ky = document.getElementById('aiApiKey');
       const dlSel = document.getElementById('aiDeadlineCaseSelect');
-      if (ep) ep.value = ws.aiConfig?.endpoint || 'https://api.openai.com/v1/chat/completions';
-      if (md) md.value = ws.aiConfig?.model || 'gpt-4o-mini';
+      if (ep) ep.value = ws.aiConfig?.endpoint || 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
+      if (md) md.value = ws.aiConfig?.model || 'gemini-2.5-flash';
       if (ky) ky.value = ws.aiConfig?.apiKey || '';
       if (dlSel) {
         dlSel.innerHTML = ws.casesData.length
@@ -916,14 +922,38 @@
       if (!hasAiReady()) {
         throw new Error('Не заполнены Endpoint, модель или API Key в Профиле');
       }
-      const resp = await fetch(ws.aiConfig.endpoint, {
+
+      const endpoint = ws.aiConfig.endpoint.trim();
+      const model = ws.aiConfig.model.trim();
+      const apiKey = ws.aiConfig.apiKey.trim();
+
+      if (endpoint.includes('generativelanguage.googleapis.com') || apiKey.startsWith('AQ.')) {
+        const nativeUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const resp = await fetch(nativeUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            generationConfig: { temperature: 0.15 }
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+        }
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        return parts.map(p => p.text || '').join('').trim();
+      }
+
+      const resp = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${ws.aiConfig.apiKey}`
+          'Authorization': `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          model: ws.aiConfig.model,
+          model,
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt }
@@ -976,7 +1006,6 @@
       }
 
       if (!hasAiReady()) {
-        // Локальный запасной вариант, если ключ ИИ ещё не введён
         updateBlankDraftFallback(blank, rawTemplate, mode);
         showToast('ИИ не настроен (выполнено локально)');
         return;
